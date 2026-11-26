@@ -25,7 +25,7 @@ go install github.com/swaggo/swag/cmd/swag@latest
 
 ```bash
 # Клонировать репозиторий
-git clone <https://github.com/KAVRUS-engineer/ai-assist-it>
+git clone https://github.com/KAVRUS-engineer/ai-assist-it
 cd ai-assist-it
 
 # Установить зависимости
