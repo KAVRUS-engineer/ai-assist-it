@@ -24,6 +24,14 @@ func NewTodoHandler() *TodoHandler {
 	}
 }
 
+// ListTodos godoc
+// @Summary Получить список задач
+// @Description Возвращает все задачи из базы данных
+// @Tags todos
+// @Produce json
+// @Success 200 {array} models.Todo "Список всех задач"
+// @Failure 500 {object} map[string]string "Внутренняя ошибка сервера"
+// @Router /api/v1/todos [get]
 func (h *TodoHandler) ListTodos(w http.ResponseWriter, r *http.Request) {
 	var todos []models.Todo
 	for _, todo := range h.todos {
@@ -38,6 +46,16 @@ func (h *TodoHandler) ListTodos(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// GetTodo godoc
+// @Summary Получить задачу по ID
+// @Description Возвращает задачу с указанным идентификатором
+// @Tags todos
+// @Produce json
+// @Param id path int true "ID задачи"
+// @Success 200 {object} models.Todo "Данные задачи"
+// @Failure 404 {object} map[string]string "Задача не найдена"
+// @Failure 500 {object} map[string]string "Внутренняя ошибка сервера"
+// @Router /api/v1/todos/{id} [get]
 func (h *TodoHandler) GetTodo(w http.ResponseWriter, r *http.Request) {
 	idStr := chi.URLParam(r, "id")
 	id, err := strconv.Atoi(idStr)
@@ -60,6 +78,17 @@ func (h *TodoHandler) GetTodo(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// CreateTodo godoc
+// @Summary Создать новую задачу
+// @Description Создаёт задачу на основе переданных данных
+// @Tags todos
+// @Accept json
+// @Produce json
+// @Param todo body models.Todo true "Данные новой задачи"
+// @Success 201 {object} models.Todo "Созданная задача"
+// @Failure 400 {object} map[string]string "Некорректный запрос"
+// @Failure 500 {object} map[string]string "Внутренняя ошибка сервера"
+// @Router /api/v1/todos [post]
 func (h *TodoHandler) CreateTodo(w http.ResponseWriter, r *http.Request) {
 	var req models.CreateTodoRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -89,6 +118,19 @@ func (h *TodoHandler) CreateTodo(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// UpdateTodo godoc
+// @Summary Обновить задачу
+// @Description Обновляет данные задачи с указанным идентификатором
+// @Tags todos
+// @Accept json
+// @Produce json
+// @Param id path int true "ID задачи"
+// @Param todo body models.Todo true "Новые данные задачи"
+// @Success 200 {object} models.Todo "Обновлённая задача"
+// @Failure 400 {object} map[string]string "Некорректный запрос"
+// @Failure 404 {object} map[string]string "Задача не найдена"
+// @Failure 500 {object} map[string]string "Внутренняя ошибка сервера"
+// @Router /api/v1/todos/{id} [put]
 func (h *TodoHandler) UpdateTodo(w http.ResponseWriter, r *http.Request) {
 	idStr := chi.URLParam(r, "id")
 	id, err := strconv.Atoi(idStr)
@@ -130,6 +172,16 @@ func (h *TodoHandler) UpdateTodo(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// DeleteTodo godoc
+// @Summary Удалить задачу
+// @Description Удаляет задачу с указанным идентификатором
+// @Tags todos
+// @Produce json
+// @Param id path int true "ID задачи"
+// @Success 204 "Задача удалена"
+// @Failure 404 {object} map[string]string "Задача не найдена"
+// @Failure 500 {object} map[string]string "Внутренняя ошибка сервера"
+// @Router /api/v1/todos/{id} [delete]
 func (h *TodoHandler) DeleteTodo(w http.ResponseWriter, r *http.Request) {
 	idStr := chi.URLParam(r, "id")
 	id, err := strconv.Atoi(idStr)

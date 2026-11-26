@@ -26,6 +26,14 @@ func NewUserHandler() *UserHandler {
 	}
 }
 
+// ListUsers godoc
+// @Summary Получить список пользователей
+// @Description Возвращает всех пользователей из базы данных
+// @Tags users
+// @Accept json
+// @Produce json
+// @Success 200 {array} models.User "Список пользователей"
+// @Router /api/v1/users [get]
 func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
@@ -43,6 +51,14 @@ func (h *UserHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// GetUser godoc
+// @Summary Получить пользователя по ID
+// @Description Возвращает данные пользователя с указанным идентификатором
+// @Tags users
+// @Produce json
+// @Param id path int true "ID пользователя"
+// @Success 200 {object} models.User "Данные пользователя"
+// @Router /api/v1/users/{id} [get]
 func (h *UserHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 	idStr := chi.URLParam(r, "id")
 	id, err := strconv.Atoi(idStr)
@@ -68,6 +84,15 @@ func (h *UserHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// CreateUser godoc
+// @Summary Создать нового пользователя
+// @Description Создаёт пользователя на основе переданных данных
+// @Tags users
+// @Accept json
+// @Produce json
+// @Param user body models.User true "Данные пользователя"
+// @Success 201 {object} models.User "Созданный пользователь"
+// @Router /api/v1/users [post]
 func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	var req models.CreateUserRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -96,6 +121,16 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// UpdateUser godoc
+// @Summary Обновить данные пользователя
+// @Описание Обновляет данные пользователя по его ID
+// @Tags users
+// @Accept json
+// @Produce json
+// @Param id path int true "ID пользователя"
+// @Param user body models.User true "Новые данные пользователя"
+// @Success 200 {object} models.User "Обновлённый пользователь"
+// @Router /api/v1/users/{id} [put]
 func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	idStr := chi.URLParam(r, "id")
 	id, err := strconv.Atoi(idStr)
@@ -136,6 +171,13 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// DeleteUser godoc
+// @Summary Удалить пользователя
+// @Description Удаляет пользователя с указанным ID
+// @Tags users
+// @Param id path int true "ID пользователя"
+// @Success 204 "Пользователь удалён"
+// @Router /api/v1/users/{id} [delete]
 func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	idStr := chi.URLParam(r, "id")
 	id, err := strconv.Atoi(idStr)

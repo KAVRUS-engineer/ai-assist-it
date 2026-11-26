@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "api-doc-example/docs"
 	"log"
 	"net/http"
 
@@ -35,10 +36,9 @@ func main() {
 	todosRouter.Delete("/{id}", todoHandler.DeleteTodo)
 	r.Mount("/api/v1/todos", todosRouter)
 
-	r.Mount("/swagger", httpSwagger.Handler(httpSwagger.URL("/docs/swagger.json")))
-	r.Get("/docs/swagger.json", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, "docs/swagger.json")
-	})
+	r.Mount("/swagger", httpSwagger.Handler(
+		httpSwagger.URL("http://localhost:8080/swagger/doc.json"),
+	))
 
 	log.Println("Сервер запущен на http://localhost:8080")
 	log.Println("Swagger UI доступен по адресу: http://localhost:8080/swagger/")

@@ -1,0 +1,297 @@
+definitions:
+  models.Todo:
+    properties:
+      created_at:
+        description: Дата и время создания задачи.
+        type: string
+      description:
+        description: Подробное описание задачи (может быть пустым).
+        type: string
+      done:
+        description: 'Статус выполнения: true — выполнена.'
+        type: boolean
+      id:
+        description: Уникальный идентификатор задачи.
+        type: integer
+      title:
+        description: Заголовок задачи.
+        type: string
+      updated_at:
+        description: Дата и время последнего обновления задачи.
+        type: string
+      user_id:
+        description: Идентификатор пользователя-владельца задачи.
+        type: integer
+    type: object
+  models.User:
+    properties:
+      created_at:
+        description: Дата и время создания записи.
+        type: string
+      email:
+        description: Email пользователя, уникальный.
+        type: string
+      id:
+        description: Уникальный идентификатор пользователя.
+        type: integer
+      name:
+        description: Имя пользователя.
+        type: string
+    type: object
+info:
+  contact: {}
+paths:
+  /api/v1/todos:
+    get:
+      description: Возвращает все задачи из базы данных
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Список всех задач
+          schema:
+            items:
+              $ref: '#/definitions/models.Todo'
+            type: array
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Получить список задач
+      tags:
+      - todos
+    post:
+      consumes:
+      - application/json
+      description: Создаёт задачу на основе переданных данных
+      parameters:
+      - description: Данные новой задачи
+        in: body
+        name: todo
+        required: true
+        schema:
+          $ref: '#/definitions/models.Todo'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Созданная задача
+          schema:
+            $ref: '#/definitions/models.Todo'
+        "400":
+          description: Некорректный запрос
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Создать новую задачу
+      tags:
+      - todos
+  /api/v1/todos/{id}:
+    delete:
+      description: Удаляет задачу с указанным идентификатором
+      parameters:
+      - description: ID задачи
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: Задача удалена
+        "404":
+          description: Задача не найдена
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Удалить задачу
+      tags:
+      - todos
+    get:
+      description: Возвращает задачу с указанным идентификатором
+      parameters:
+      - description: ID задачи
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Данные задачи
+          schema:
+            $ref: '#/definitions/models.Todo'
+        "404":
+          description: Задача не найдена
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Получить задачу по ID
+      tags:
+      - todos
+    put:
+      consumes:
+      - application/json
+      description: Обновляет данные задачи с указанным идентификатором
+      parameters:
+      - description: ID задачи
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Новые данные задачи
+        in: body
+        name: todo
+        required: true
+        schema:
+          $ref: '#/definitions/models.Todo'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Обновлённая задача
+          schema:
+            $ref: '#/definitions/models.Todo'
+        "400":
+          description: Некорректный запрос
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Задача не найдена
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Внутренняя ошибка сервера
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Обновить задачу
+      tags:
+      - todos
+  /api/v1/users:
+    get:
+      consumes:
+      - application/json
+      description: Возвращает всех пользователей из базы данных
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Список пользователей
+          schema:
+            items:
+              $ref: '#/definitions/models.User'
+            type: array
+      summary: Получить список пользователей
+      tags:
+      - users
+    post:
+      consumes:
+      - application/json
+      description: Создаёт пользователя на основе переданных данных
+      parameters:
+      - description: Данные пользователя
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/models.User'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Созданный пользователь
+          schema:
+            $ref: '#/definitions/models.User'
+      summary: Создать нового пользователя
+      tags:
+      - users
+  /api/v1/users/{id}:
+    delete:
+      description: Удаляет пользователя с указанным ID
+      parameters:
+      - description: ID пользователя
+        in: path
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: Пользователь удалён
+      summary: Удалить пользователя
+      tags:
+      - users
+    get:
+      description: Возвращает данные пользователя с указанным идентификатором
+      parameters:
+      - description: ID пользователя
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Данные пользователя
+          schema:
+            $ref: '#/definitions/models.User'
+      summary: Получить пользователя по ID
+      tags:
+      - users
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID пользователя
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Новые данные пользователя
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/models.User'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Обновлённый пользователь
+          schema:
+            $ref: '#/definitions/models.User'
+      summary: Обновить данные пользователя
+      tags:
+      - users
+swagger: "2.0"
