@@ -1,64 +1,87 @@
+basePath: /api
 definitions:
-  models.Todo:
+  models.CreateTodoRequest:
     properties:
-      created_at:
-        description: Дата и время создания задачи.
-        type: string
       description:
-        description: Подробное описание задачи (может быть пустым).
+        maxLength: 1000
         type: string
       done:
-        description: 'Статус выполнения: true — выполнена.'
         type: boolean
-      id:
-        description: Уникальный идентификатор задачи.
-        type: integer
       title:
-        description: Заголовок задачи.
-        type: string
-      updated_at:
-        description: Дата и время последнего обновления задачи.
+        maxLength: 200
         type: string
       user_id:
-        description: Идентификатор пользователя-владельца задачи.
         type: integer
+    required:
+    - title
+    - user_id
     type: object
-  models.User:
+  models.CreateUserRequest:
     properties:
-      created_at:
-        description: Дата и время создания записи.
-        type: string
       email:
-        description: Email пользователя, уникальный.
         type: string
-      id:
-        description: Уникальный идентификатор пользователя.
-        type: integer
       name:
-        description: Имя пользователя.
+        maxLength: 100
+        type: string
+    required:
+    - email
+    - name
+    type: object
+  models.ErrorResponse:
+    properties:
+      error:
+        type: string
+      message:
         type: string
     type: object
+  models.SuccessResponse:
+    properties:
+      data: {}
+      success:
+        type: boolean
+    type: object
+  models.UpdateTodoRequest:
+    properties:
+      description:
+        maxLength: 1000
+        type: string
+      done:
+        type: boolean
+      title:
+        maxLength: 200
+        type: string
+    type: object
+  models.UpdateUserRequest:
+    properties:
+      email:
+        type: string
+      name:
+        maxLength: 100
+        type: string
+    type: object
+host: localhost:8080
 info:
-  contact: {}
+  contact:
+    email: support@example.com
+    name: API Support
+  description: |-
+    REST API для управления пользователями и списком задач (in-memory-хранилище).
+    После перезапуска сервера все созданные пользователи и задачи теряются.
+  license:
+    name: MIT
+  title: Todo API
+  version: "1.0"
 paths:
   /api/v1/todos:
     get:
-      description: Возвращает все задачи из базы данных
+      description: Возвращает все задачи, хранящиеся в памяти приложения
       produces:
       - application/json
       responses:
         "200":
-          description: Список всех задач
+          description: Список всех задач (data — массив задач)
           schema:
-            items:
-              $ref: '#/definitions/models.Todo'
-            type: array
-        "500":
-          description: Внутренняя ошибка сервера
-          schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.SuccessResponse'
       summary: Получить список задач
       tags:
       - todos
@@ -72,26 +95,18 @@ paths:
         name: todo
         required: true
         schema:
-          $ref: '#/definitions/models.Todo'
+          $ref: '#/definitions/models.CreateTodoRequest'
       produces:
       - application/json
       responses:
         "201":
-          description: Созданная задача
+          description: Созданная задача (data — задача)
           schema:
-            $ref: '#/definitions/models.Todo'
+            $ref: '#/definitions/models.SuccessResponse'
         "400":
           description: Некорректный запрос
           schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Внутренняя ошибка сервера
-          schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.ErrorResponse'
       summary: Создать новую задачу
       tags:
       - todos
@@ -109,18 +124,14 @@ paths:
       responses:
         "204":
           description: Задача удалена
+        "400":
+          description: Неверный ID
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
         "404":
           description: Задача не найдена
           schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Внутренняя ошибка сервера
-          schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.ErrorResponse'
       summary: Удалить задачу
       tags:
       - todos
@@ -136,21 +147,17 @@ paths:
       - application/json
       responses:
         "200":
-          description: Данные задачи
+          description: Данные задачи (data — задача)
           schema:
-            $ref: '#/definitions/models.Todo'
+            $ref: '#/definitions/models.SuccessResponse'
+        "400":
+          description: Неверный ID
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
         "404":
           description: Задача не найдена
           schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Внутренняя ошибка сервера
-          schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.ErrorResponse'
       summary: Получить задачу по ID
       tags:
       - todos
@@ -169,49 +176,35 @@ paths:
         name: todo
         required: true
         schema:
-          $ref: '#/definitions/models.Todo'
+          $ref: '#/definitions/models.UpdateTodoRequest'
       produces:
       - application/json
       responses:
         "200":
-          description: Обновлённая задача
+          description: Обновлённая задача (data — задача)
           schema:
-            $ref: '#/definitions/models.Todo'
+            $ref: '#/definitions/models.SuccessResponse'
         "400":
           description: Некорректный запрос
           schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.ErrorResponse'
         "404":
           description: Задача не найдена
           schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Внутренняя ошибка сервера
-          schema:
-            additionalProperties:
-              type: string
-            type: object
+            $ref: '#/definitions/models.ErrorResponse'
       summary: Обновить задачу
       tags:
       - todos
   /api/v1/users:
     get:
-      consumes:
-      - application/json
-      description: Возвращает всех пользователей из базы данных
+      description: Возвращает всех пользователей, хранящихся в памяти приложения
       produces:
       - application/json
       responses:
         "200":
-          description: Список пользователей
+          description: Список пользователей (data — массив пользователей)
           schema:
-            items:
-              $ref: '#/definitions/models.User'
-            type: array
+            $ref: '#/definitions/models.SuccessResponse'
       summary: Получить список пользователей
       tags:
       - users
@@ -225,14 +218,18 @@ paths:
         name: user
         required: true
         schema:
-          $ref: '#/definitions/models.User'
+          $ref: '#/definitions/models.CreateUserRequest'
       produces:
       - application/json
       responses:
         "201":
-          description: Созданный пользователь
+          description: Созданный пользователь (data — пользователь)
           schema:
-            $ref: '#/definitions/models.User'
+            $ref: '#/definitions/models.SuccessResponse'
+        "400":
+          description: Некорректный запрос
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
       summary: Создать нового пользователя
       tags:
       - users
@@ -248,6 +245,14 @@ paths:
       responses:
         "204":
           description: Пользователь удалён
+        "400":
+          description: Неверный ID
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Пользователь не найден
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
       summary: Удалить пользователя
       tags:
       - users
@@ -263,15 +268,24 @@ paths:
       - application/json
       responses:
         "200":
-          description: Данные пользователя
+          description: Данные пользователя (data — пользователь)
           schema:
-            $ref: '#/definitions/models.User'
+            $ref: '#/definitions/models.SuccessResponse'
+        "400":
+          description: Неверный ID
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Пользователь не найден
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
       summary: Получить пользователя по ID
       tags:
       - users
     put:
       consumes:
       - application/json
+      description: Обновляет данные пользователя по его ID
       parameters:
       - description: ID пользователя
         in: path
@@ -283,15 +297,25 @@ paths:
         name: user
         required: true
         schema:
-          $ref: '#/definitions/models.User'
+          $ref: '#/definitions/models.UpdateUserRequest'
       produces:
       - application/json
       responses:
         "200":
-          description: Обновлённый пользователь
+          description: Обновлённый пользователь (data — пользователь)
           schema:
-            $ref: '#/definitions/models.User'
+            $ref: '#/definitions/models.SuccessResponse'
+        "400":
+          description: Некорректный запрос
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
+        "404":
+          description: Пользователь не найден
+          schema:
+            $ref: '#/definitions/models.ErrorResponse'
       summary: Обновить данные пользователя
       tags:
       - users
+schemes:
+- http
 swagger: "2.0"

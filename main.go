@@ -12,6 +12,16 @@ import (
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
 
+// @title Todo API
+// @version 1.0
+// @description REST API для управления пользователями и списком задач (in-memory-хранилище).
+// @description После перезапуска сервера все созданные пользователи и задачи теряются.
+// @host localhost:8080
+// @BasePath /api
+// @schemes http
+// @contact.name API Support
+// @contact.email support@example.com
+// @license.name MIT
 func main() {
 	r := chi.NewRouter()
 
@@ -37,7 +47,7 @@ func main() {
 	r.Mount("/api/v1/todos", todosRouter)
 
 	r.Mount("/swagger", httpSwagger.Handler(
-		httpSwagger.URL("http://localhost:8080/swagger/doc.json"),
+		httpSwagger.URL("/swagger/doc.json"),
 	))
 
 	log.Println("Сервер запущен на http://localhost:8080")

@@ -9,7 +9,13 @@ const docTemplate = `{
     "info": {
         "description": "{{escape .Description}}",
         "title": "{{.Title}}",
-        "contact": {},
+        "contact": {
+            "name": "API Support",
+            "email": "support@example.com"
+        },
+        "license": {
+            "name": "MIT"
+        },
         "version": "{{.Version}}"
     },
     "host": "{{.Host}}",
@@ -17,7 +23,7 @@ const docTemplate = `{
     "paths": {
         "/api/v1/todos": {
             "get": {
-                "description": "Возвращает все задачи из базы данных",
+                "description": "Возвращает все задачи, хранящиеся в памяти приложения",
                 "produces": [
                     "application/json"
                 ],
@@ -27,21 +33,9 @@ const docTemplate = `{
                 "summary": "Получить список задач",
                 "responses": {
                     "200": {
-                        "description": "Список всех задач",
+                        "description": "Список всех задач (data — массив задач)",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/models.Todo"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Внутренняя ошибка сервера",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.SuccessResponse"
                         }
                     }
                 }
@@ -65,33 +59,21 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/models.Todo"
+                            "$ref": "#/definitions/models.CreateTodoRequest"
                         }
                     }
                 ],
                 "responses": {
                     "201": {
-                        "description": "Созданная задача",
+                        "description": "Созданная задача (data — задача)",
                         "schema": {
-                            "$ref": "#/definitions/models.Todo"
+                            "$ref": "#/definitions/models.SuccessResponse"
                         }
                     },
                     "400": {
                         "description": "Некорректный запрос",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Внутренняя ошибка сервера",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.ErrorResponse"
                         }
                     }
                 }
@@ -118,27 +100,21 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Данные задачи",
+                        "description": "Данные задачи (data — задача)",
                         "schema": {
-                            "$ref": "#/definitions/models.Todo"
+                            "$ref": "#/definitions/models.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Неверный ID",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "Задача не найдена",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Внутренняя ошибка сервера",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.ErrorResponse"
                         }
                     }
                 }
@@ -169,42 +145,27 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/models.Todo"
+                            "$ref": "#/definitions/models.UpdateTodoRequest"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Обновлённая задача",
+                        "description": "Обновлённая задача (data — задача)",
                         "schema": {
-                            "$ref": "#/definitions/models.Todo"
+                            "$ref": "#/definitions/models.SuccessResponse"
                         }
                     },
                     "400": {
                         "description": "Некорректный запрос",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.ErrorResponse"
                         }
                     },
                     "404": {
                         "description": "Задача не найдена",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Внутренняя ошибка сервера",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.ErrorResponse"
                         }
                     }
                 }
@@ -231,22 +192,16 @@ const docTemplate = `{
                     "204": {
                         "description": "Задача удалена"
                     },
+                    "400": {
+                        "description": "Неверный ID",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
+                    },
                     "404": {
                         "description": "Задача не найдена",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Внутренняя ошибка сервера",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                            "$ref": "#/definitions/models.ErrorResponse"
                         }
                     }
                 }
@@ -254,10 +209,7 @@ const docTemplate = `{
         },
         "/api/v1/users": {
             "get": {
-                "description": "Возвращает всех пользователей из базы данных",
-                "consumes": [
-                    "application/json"
-                ],
+                "description": "Возвращает всех пользователей, хранящихся в памяти приложения",
                 "produces": [
                     "application/json"
                 ],
@@ -267,12 +219,9 @@ const docTemplate = `{
                 "summary": "Получить список пользователей",
                 "responses": {
                     "200": {
-                        "description": "Список пользователей",
+                        "description": "Список пользователей (data — массив пользователей)",
                         "schema": {
-                            "type": "array",
-                            "items": {
-                                "$ref": "#/definitions/models.User"
-                            }
+                            "$ref": "#/definitions/models.SuccessResponse"
                         }
                     }
                 }
@@ -296,15 +245,21 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/models.User"
+                            "$ref": "#/definitions/models.CreateUserRequest"
                         }
                     }
                 ],
                 "responses": {
                     "201": {
-                        "description": "Созданный пользователь",
+                        "description": "Созданный пользователь (data — пользователь)",
                         "schema": {
-                            "$ref": "#/definitions/models.User"
+                            "$ref": "#/definitions/models.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректный запрос",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
                         }
                     }
                 }
@@ -331,14 +286,27 @@ const docTemplate = `{
                 ],
                 "responses": {
                     "200": {
-                        "description": "Данные пользователя",
+                        "description": "Данные пользователя (data — пользователь)",
                         "schema": {
-                            "$ref": "#/definitions/models.User"
+                            "$ref": "#/definitions/models.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Неверный ID",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Пользователь не найден",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
                         }
                     }
                 }
             },
             "put": {
+                "description": "Обновляет данные пользователя по его ID",
                 "consumes": [
                     "application/json"
                 ],
@@ -363,15 +331,27 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/models.User"
+                            "$ref": "#/definitions/models.UpdateUserRequest"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Обновлённый пользователь",
+                        "description": "Обновлённый пользователь (data — пользователь)",
                         "schema": {
-                            "$ref": "#/definitions/models.User"
+                            "$ref": "#/definitions/models.SuccessResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Некорректный запрос",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Пользователь не найден",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
                         }
                     }
                 }
@@ -394,63 +374,108 @@ const docTemplate = `{
                 "responses": {
                     "204": {
                         "description": "Пользователь удалён"
+                    },
+                    "400": {
+                        "description": "Неверный ID",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Пользователь не найден",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorResponse"
+                        }
                     }
                 }
             }
         }
     },
     "definitions": {
-        "models.Todo": {
+        "models.CreateTodoRequest": {
             "type": "object",
+            "required": [
+                "title",
+                "user_id"
+            ],
             "properties": {
-                "created_at": {
-                    "description": "Дата и время создания задачи.",
-                    "type": "string"
-                },
                 "description": {
-                    "description": "Подробное описание задачи (может быть пустым).",
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 1000
                 },
                 "done": {
-                    "description": "Статус выполнения: true — выполнена.",
                     "type": "boolean"
                 },
-                "id": {
-                    "description": "Уникальный идентификатор задачи.",
-                    "type": "integer"
-                },
                 "title": {
-                    "description": "Заголовок задачи.",
-                    "type": "string"
-                },
-                "updated_at": {
-                    "description": "Дата и время последнего обновления задачи.",
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 200
                 },
                 "user_id": {
-                    "description": "Идентификатор пользователя-владельца задачи.",
                     "type": "integer"
                 }
             }
         },
-        "models.User": {
+        "models.CreateUserRequest": {
             "type": "object",
+            "required": [
+                "email",
+                "name"
+            ],
             "properties": {
-                "created_at": {
-                    "description": "Дата и время создания записи.",
-                    "type": "string"
-                },
                 "email": {
-                    "description": "Email пользователя, уникальный.",
                     "type": "string"
-                },
-                "id": {
-                    "description": "Уникальный идентификатор пользователя.",
-                    "type": "integer"
                 },
                 "name": {
-                    "description": "Имя пользователя.",
+                    "type": "string",
+                    "maxLength": 100
+                }
+            }
+        },
+        "models.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
                     "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.SuccessResponse": {
+            "type": "object",
+            "properties": {
+                "data": {},
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "models.UpdateTodoRequest": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "done": {
+                    "type": "boolean"
+                },
+                "title": {
+                    "type": "string",
+                    "maxLength": 200
+                }
+            }
+        },
+        "models.UpdateUserRequest": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 100
                 }
             }
         }
@@ -459,12 +484,12 @@ const docTemplate = `{
 
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
-	Version:          "",
-	Host:             "",
-	BasePath:         "",
-	Schemes:          []string{},
-	Title:            "",
-	Description:      "",
+	Version:          "1.0",
+	Host:             "localhost:8080",
+	BasePath:         "/api",
+	Schemes:          []string{"http"},
+	Title:            "Todo API",
+	Description:      "REST API для управления пользователями и списком задач (in-memory-хранилище).\nПосле перезапуска сервера все созданные пользователи и задачи теряются.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

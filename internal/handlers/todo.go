@@ -5,14 +5,19 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-playground/validator/v10"
 
 	"api-doc-example/internal/models"
 )
 
+var validate = validator.New()
+
 type TodoHandler struct {
+	mu     sync.RWMutex
 	todos  map[int]models.Todo
 	nextID int
 }
@@ -24,19 +29,30 @@ func NewTodoHandler() *TodoHandler {
 	}
 }
 
+// writeError возвращает ошибку в формате models.ErrorResponse (application/json).
+func (h *TodoHandler) writeError(w http.ResponseWriter, status int, err, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(models.ErrorResponse{
+		Error:   err,
+		Message: msg,
+	})
+}
+
 // ListTodos godoc
 // @Summary Получить список задач
-// @Description Возвращает все задачи из базы данных
+// @Description Возвращает все задачи, хранящиеся в памяти приложения
 // @Tags todos
 // @Produce json
-// @Success 200 {array} models.Todo "Список всех задач"
-// @Failure 500 {object} map[string]string "Внутренняя ошибка сервера"
+// @Success 200 {object} models.SuccessResponse "Список всех задач (data — массив задач)"
 // @Router /api/v1/todos [get]
 func (h *TodoHandler) ListTodos(w http.ResponseWriter, r *http.Request) {
-	var todos []models.Todo
+	h.mu.RLock()
+	todos := make([]models.Todo, 0, len(h.todos))
 	for _, todo := range h.todos {
 		todos = append(todos, todo)
 	}
+	h.mu.RUnlock()
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
@@ -52,21 +68,23 @@ func (h *TodoHandler) ListTodos(w http.ResponseWriter, r *http.Request) {
 // @Tags todos
 // @Produce json
 // @Param id path int true "ID задачи"
-// @Success 200 {object} models.Todo "Данные задачи"
-// @Failure 404 {object} map[string]string "Задача не найдена"
-// @Failure 500 {object} map[string]string "Внутренняя ошибка сервера"
+// @Success 200 {object} models.SuccessResponse "Данные задачи (data — задача)"
+// @Failure 400 {object} models.ErrorResponse "Неверный ID"
+// @Failure 404 {object} models.ErrorResponse "Задача не найдена"
 // @Router /api/v1/todos/{id} [get]
 func (h *TodoHandler) GetTodo(w http.ResponseWriter, r *http.Request) {
 	idStr := chi.URLParam(r, "id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "Неверный ID", http.StatusBadRequest)
+		h.writeError(w, http.StatusBadRequest, "bad_request", "Неверный ID")
 		return
 	}
 
+	h.mu.RLock()
 	todo, exists := h.todos[id]
+	h.mu.RUnlock()
 	if !exists {
-		http.Error(w, "Задача не найдена", http.StatusNotFound)
+		h.writeError(w, http.StatusNotFound, "not_found", "Задача не найдена")
 		return
 	}
 
@@ -84,18 +102,22 @@ func (h *TodoHandler) GetTodo(w http.ResponseWriter, r *http.Request) {
 // @Tags todos
 // @Accept json
 // @Produce json
-// @Param todo body models.Todo true "Данные новой задачи"
-// @Success 201 {object} models.Todo "Созданная задача"
-// @Failure 400 {object} map[string]string "Некорректный запрос"
-// @Failure 500 {object} map[string]string "Внутренняя ошибка сервера"
+// @Param todo body models.CreateTodoRequest true "Данные новой задачи"
+// @Success 201 {object} models.SuccessResponse "Созданная задача (data — задача)"
+// @Failure 400 {object} models.ErrorResponse "Некорректный запрос"
 // @Router /api/v1/todos [post]
 func (h *TodoHandler) CreateTodo(w http.ResponseWriter, r *http.Request) {
 	var req models.CreateTodoRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Невалидный запрос", http.StatusBadRequest)
+		h.writeError(w, http.StatusBadRequest, "invalid_json", "Невалидный запрос")
+		return
+	}
+	if err := validate.Struct(req); err != nil {
+		h.writeError(w, http.StatusBadRequest, "validation_error", err.Error())
 		return
 	}
 
+	h.mu.Lock()
 	todo := models.Todo{
 		ID:          h.nextID,
 		UserID:      req.UserID,
@@ -107,6 +129,7 @@ func (h *TodoHandler) CreateTodo(w http.ResponseWriter, r *http.Request) {
 	}
 	h.todos[h.nextID] = todo
 	h.nextID++
+	h.mu.Unlock()
 
 	log.Printf("Создана новая задача: %+v", todo)
 
@@ -125,29 +148,34 @@ func (h *TodoHandler) CreateTodo(w http.ResponseWriter, r *http.Request) {
 // @Accept json
 // @Produce json
 // @Param id path int true "ID задачи"
-// @Param todo body models.Todo true "Новые данные задачи"
-// @Success 200 {object} models.Todo "Обновлённая задача"
-// @Failure 400 {object} map[string]string "Некорректный запрос"
-// @Failure 404 {object} map[string]string "Задача не найдена"
-// @Failure 500 {object} map[string]string "Внутренняя ошибка сервера"
+// @Param todo body models.UpdateTodoRequest true "Новые данные задачи"
+// @Success 200 {object} models.SuccessResponse "Обновлённая задача (data — задача)"
+// @Failure 400 {object} models.ErrorResponse "Некорректный запрос"
+// @Failure 404 {object} models.ErrorResponse "Задача не найдена"
 // @Router /api/v1/todos/{id} [put]
 func (h *TodoHandler) UpdateTodo(w http.ResponseWriter, r *http.Request) {
 	idStr := chi.URLParam(r, "id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "Неверный ID", http.StatusBadRequest)
+		h.writeError(w, http.StatusBadRequest, "bad_request", "Неверный ID")
 		return
 	}
 
 	var req models.UpdateTodoRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, "Невалидный запрос", http.StatusBadRequest)
+		h.writeError(w, http.StatusBadRequest, "invalid_json", "Невалидный запрос")
+		return
+	}
+	if err := validate.Struct(req); err != nil {
+		h.writeError(w, http.StatusBadRequest, "validation_error", err.Error())
 		return
 	}
 
+	h.mu.Lock()
 	todo, exists := h.todos[id]
 	if !exists {
-		http.Error(w, "Задача не найдена", http.StatusNotFound)
+		h.mu.Unlock()
+		h.writeError(w, http.StatusNotFound, "not_found", "Задача не найдена")
 		return
 	}
 
@@ -161,8 +189,8 @@ func (h *TodoHandler) UpdateTodo(w http.ResponseWriter, r *http.Request) {
 		todo.Done = *req.Done
 	}
 	todo.UpdatedAt = time.Now()
-
 	h.todos[id] = todo
+	h.mu.Unlock()
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
@@ -179,23 +207,25 @@ func (h *TodoHandler) UpdateTodo(w http.ResponseWriter, r *http.Request) {
 // @Produce json
 // @Param id path int true "ID задачи"
 // @Success 204 "Задача удалена"
-// @Failure 404 {object} map[string]string "Задача не найдена"
-// @Failure 500 {object} map[string]string "Внутренняя ошибка сервера"
+// @Failure 400 {object} models.ErrorResponse "Неверный ID"
+// @Failure 404 {object} models.ErrorResponse "Задача не найдена"
 // @Router /api/v1/todos/{id} [delete]
 func (h *TodoHandler) DeleteTodo(w http.ResponseWriter, r *http.Request) {
 	idStr := chi.URLParam(r, "id")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		http.Error(w, "Неверный ID", http.StatusBadRequest)
+		h.writeError(w, http.StatusBadRequest, "bad_request", "Неверный ID")
 		return
 	}
 
+	h.mu.Lock()
 	if _, exists := h.todos[id]; !exists {
-		http.Error(w, "Задача не найдена", http.StatusNotFound)
+		h.mu.Unlock()
+		h.writeError(w, http.StatusNotFound, "not_found", "Задача не найдена")
 		return
 	}
-
 	delete(h.todos, id)
+	h.mu.Unlock()
 
 	w.WriteHeader(http.StatusNoContent)
 }
